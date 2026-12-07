@@ -11,7 +11,9 @@ function pathsFrom(options: Partial<Config>, senderName: string) {
     ['/Position/Latitude', 52.1],
     ['/Position/Longitude', 5.2],
     ['/Course', 90],
-    ['/Speed', 3]
+    ['/Speed', 3],
+    ['/Fix', 1],
+    ['/NrOfSatellites', 9]
   ]
   return messages.flatMap(([path, value]) =>
     vsk
@@ -29,11 +31,13 @@ describe('usePosition', () => {
     expect(pathsFrom({}, 'com.victronenergy.gps.ve_ttyACM0')).toEqual([
       'navigation.position',
       'navigation.courseOverGroundTrue',
-      'navigation.speedOverGround'
+      'navigation.speedOverGround',
+      'navigation.gnss.methodQuality',
+      'navigation.gnss.satellites'
     ])
   })
 
-  it('off, drops position, course and speed of the GPS', () => {
+  it('off, drops everything the GPS reports', () => {
     expect(pathsFrom({ usePosition: false }, 'com.victronenergy.gps.ve_ttyACM0')).toEqual([])
   })
 
