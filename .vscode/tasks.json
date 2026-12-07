@@ -8,9 +8,9 @@
         "kind": "build",
         "isDefault": true
       },
-      "problemMatcher": ["$tsc"],
+      "problemMatcher": [],
       "label": "npm: build",
-      "detail": "tsc -b --pretty false"
+      "detail": "vite build"
     },
     {
       "type": "npm",
@@ -19,9 +19,9 @@
         "kind": "build",
         "isDefault": true
       },
-      "problemMatcher": ["$tsc-watch"],
+      "problemMatcher": [],
       "label": "npm: watch",
-      "detail": "tsc --watch --pretty false"
+      "detail": "vite build --watch"
     },
     {
       "type": "npm",
@@ -32,7 +32,7 @@
       },
       "problemMatcher": ["$eslint-stylish"],
       "label": "npm: format",
-      "detail": "npm run prettier && npm run lint"
+      "detail": "prettier --write . && eslint --fix ."
     }
   ]
 }

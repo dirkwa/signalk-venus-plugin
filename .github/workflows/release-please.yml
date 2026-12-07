@@ -3,19 +3,14 @@ name: Release Please
 on:
   push:
     branches: [master]
-  # Run by hand to refresh the release PR, e.g. after relabelling merged PRs.
+  # Run by hand to refresh the release PR.
   workflow_dispatch:
-
-concurrency:
-  group: release-please
-  cancel-in-progress: false
 
 permissions: {}
 
 jobs:
-  # release-please's own "nothing user-facing" skip never fires with
-  # changelog-type: github, so only let releasable pushes through.
-  # Reads commit subjects, which assumes PRs are squash-merged.
+  # Only let releasable pushes through. Reads commit subjects, which
+  # assumes PRs are squash-merged.
   gate:
     runs-on: ubuntu-24.04
     outputs:
@@ -35,6 +30,11 @@ jobs:
   release-please:
     needs: gate
     if: ${{ needs.gate.outputs.releasable == 'true' }}
+    # On the job, not the workflow: a skipped docs-only run must not replace
+    # a pending release run.
+    concurrency:
+      group: release-please
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     permissions:
       contents: write

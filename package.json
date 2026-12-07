@@ -9,6 +9,7 @@
     "format": "prettier --write . && eslint --fix .",
     "ci-lint": "eslint . && prettier --check .",
     "build": "vite build",
+    "watch": "vite build --watch",
     "typecheck": "tsc --noEmit -p tsconfig.eslint.json",
     "test": "vitest run",
     "build:all": "npm run ci-lint && npm run typecheck && npm run build && npm run test"
