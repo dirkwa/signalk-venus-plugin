@@ -710,13 +710,21 @@ export function degsToRad(m: Message) {
   return Number(m.value) * (Math.PI / 180.0)
 }
 
+// Venus FluidType to the Signal K tank group; the spec has no group for
+// hydraulic oil or raw water.
 const fluidTypeMapping: { [key: number]: string } = {
   0: 'fuel',
   1: 'freshWater',
   2: 'wasteWater',
   3: 'liveWell',
   4: 'lubrication',
-  5: 'blackWater'
+  5: 'blackWater',
+  6: 'fuel',
+  7: 'fuel',
+  8: 'gas',
+  9: 'gas',
+  10: 'hydraulicOil',
+  11: 'rawWater'
 }
 
 export function getFluidType(typeId: number) {
