@@ -1,10 +1,10 @@
-import { expect } from 'chai'
+import { describe, it, expect } from 'vitest'
 import fs from 'fs'
 //import readline from 'readline'
-import { VenusToSignalK } from '../src/venusToDeltas'
-import { ServerAPI } from '@signalk/server-api'
-import { Message } from '../src/venusToDeltas'
-import { PutConfirmChange, PutConversion } from '../src/mappings'
+import { VenusToSignalK } from '../src/venusToDeltas.js'
+import type { Delta, ServerAPI } from '@signalk/server-api'
+import { Message } from '../src/venusToDeltas.js'
+import { PutConfirmChange, PutConversion } from '../src/mappings.js'
 
 const files = [
   /*
@@ -71,14 +71,13 @@ files.forEach((item) => {
 
   const putRegistrations: string[] = []
 
-  describe(`to delta from file ${item.file}`, async () => {
+  describe(`to delta from file ${item.file}`, () => {
     const reportFile = `./test/${item.name}.missing.report`
     fs.rmSync(reportFile, { force: true })
     const vsk = new VenusToSignalK(
       {
         getSelfPath: (_path: string) => undefined
       } as ServerAPI,
-      {},
       {},
       (
         path: string,
@@ -101,31 +100,22 @@ files.forEach((item) => {
         return
       }
       try {
-        const data = JSON.parse(line)
+        const data = JSON.parse(line) as { message: Message; deltas: Delta[] }
 
         if (data.deltas.length === 0) {
           fs.appendFileSync(reportFile, `${JSON.stringify(data.message)}\n`)
         }
 
-        it(`${data.message.senderName}:${data.message.path} line ${index + 1}`, (done) => {
-          try {
-            const deltas = vsk.toDelta(data.message)
-            expect(deltas).to.deep.equal(data.deltas)
-            done()
-          } catch (error) {
-            done(error)
-          }
+        it(`${data.message.senderName}:${data.message.path} line ${index + 1}`, () => {
+          expect(vsk.toDelta(data.message)).to.deep.equal(data.deltas)
         })
       } catch (error) {
-        console.error(
-          `Error parsing line ${item.file}:${index + 1}: ${line}`,
-          error
-        )
+        console.error(`Error parsing line ${item.file}:${index + 1}: ${line}`, error)
       }
     })
   })
 
-  describe(`put registrations for ${item.file}`, async () => {
+  describe(`put registrations for ${item.file}`, () => {
     it(`works`, () => {
       /*
       console.log(
@@ -152,7 +142,6 @@ describe('customMappings', () => {
           }
         ]
       },
-      {},
       () => undefined
     )
 
@@ -210,7 +199,6 @@ describe('customMappings', () => {
           }
         ]
       },
-      {},
       () => undefined
     )
 
@@ -304,7 +292,6 @@ describe('customMappings', () => {
           }
         ]
       },
-      {},
       () => undefined
     )
 

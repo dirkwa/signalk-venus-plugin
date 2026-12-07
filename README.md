@@ -1,5 +1,11 @@
 # venus-signalk
 
+> **dirkwa fork.** This is a fork of
+> [sbender9/signalk-venus-plugin](https://github.com/sbender9/signalk-venus-plugin), rebuilt as an
+> ESM plugin in strict TypeScript, with open upstream pull requests merged. It is not published to
+> npm: it ships in the `ghcr.io/dirkwa/signalk-server:dirkwa` image, where it replaces the App Store
+> version. Report problems with it here, not upstream.
+
 This code is a [Signal K Node Server](https://github.com/SignalK/signalk-server-node) plugin. It
 reads data from a Victron GX-device, such as the
 [Cerbo GX](https://www.victronenergy.com/panel-systems-remote-monitoring/cerbo-gx) into signalk-server.
@@ -64,6 +70,7 @@ nothing can be mapped. Balancing is only available when that setting includes
 bit 0 (values `1` and `3`). Managed/native batteries that only publish the
 min/max cell summary rather than a full per-cell list will not produce these
 paths.
+
 ## Custom mappings
 
 Custom Mappings let you bring extra Venus MQTT values into Signal K without changing the plugin source code. This is intended for read-only mappings, for example when Node-RED on a Cerbo GX publishes custom values into the Venus MQTT tree and you want them to appear in Signal K.
@@ -176,3 +183,16 @@ you could fill out:
 - Use `Interpret Venus Path As Regex` only when you need it. Most mappings should be exact path matches.
 - Leave `D-Bus Sender Filter` blank when the Venus path is specific enough by itself.
 - Use `Prefix` sender matching when you want one rule to apply to a whole device family such as `com.victronenergy.vebus`.
+
+## Development
+
+Node 24 or newer.
+
+- `npm run format`: prettier and eslint --fix
+- `npm run ci-lint`: lint and format check, as CI runs it
+- `npm run typecheck`: tsc over `src/` and `test/`
+- `npm run build`: Vite builds `plugin/index.js`; a type error fails the build
+- `npm test`: vitest
+- `npm run build:all`: all of the above, before every commit
+
+Releases are cut by release-please from conventional commit titles. Nothing is published to npm.
