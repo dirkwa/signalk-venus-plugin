@@ -1557,6 +1557,8 @@ type NormalizedCustomMapping = {
   conversion?: MappingConversion
 }
 
+const SENDER_MATCH_MODES = new Set<unknown>(['exact', 'prefix'])
+
 const normalizeCustomMappings = (
   app: ServerAPI,
   options: Partial<Config>
@@ -1582,14 +1584,15 @@ const normalizeCustomMapping = (
     return
   }
   const mapping = entry as CustomMappingConfig
-  if (!mapping.signalkPath) {
+  const stored = entry as Record<string, unknown>
+  if (typeof stored.signalkPath !== 'string' || stored.signalkPath === '') {
     app.error(
       `customMappings[${index}] skipped: signalkPath is required and must be a non-empty string`
     )
     return
   }
 
-  if (!mapping.venusPath) {
+  if (typeof stored.venusPath !== 'string' || stored.venusPath === '') {
     app.error(
       `customMappings[${index}] skipped: venusPath is required and must be a non-empty string`
     )
@@ -1612,6 +1615,13 @@ const normalizeCustomMapping = (
     }
   } else {
     normalized.venusPath = mapping.venusPath
+  }
+
+  if (stored.senderMatchMode !== undefined && !SENDER_MATCH_MODES.has(stored.senderMatchMode)) {
+    app.error(
+      `customMappings[${index}] skipped: invalid senderMatchMode ${JSON.stringify(stored.senderMatchMode)}`
+    )
+    return
   }
 
   if (mapping.senderFilter) {

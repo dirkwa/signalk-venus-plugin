@@ -9,6 +9,7 @@ const VICTRON_N2K_MANUFACTURER = 358
 /** Services without /DeviceInstance (settings, the VRM logger, ...) still need one. */
 const FALLBACK_DEVICE_INSTANCE = 99
 const RECONNECT_DELAY_MS = 5000
+const DEFAULT_POLL_INTERVAL_S = 20
 const HEARTBEAT_INTERVAL_MS = 15000
 const KEEPALIVE_DELAY_MS = 10000
 
@@ -56,7 +57,8 @@ export class DbusListener {
     private readonly address: string | undefined,
     private readonly options: Config
   ) {
-    this.pollInterval = options.pollInterval
+    // 0 kept its upstream meaning, the default; MQTT turns resending off with -1
+    this.pollInterval = options.pollInterval || DEFAULT_POLL_INTERVAL_S
     this.linkLossTimeout = options.linkLossTimeout * 1000
     this.connect()
   }
@@ -405,7 +407,10 @@ export class DbusListener {
         value: item.value,
         text: item.text,
         instanceName,
-        senderName: service.name
+        senderName: service.name,
+        fluidType: service.fluidType,
+        temperatureType: service.temperatureType,
+        switchType: service.switchType
       })
     }
   }

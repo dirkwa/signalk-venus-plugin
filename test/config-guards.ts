@@ -104,3 +104,30 @@ describe('messages without a device instance', () => {
     expect(deltas).toEqual([])
   })
 })
+
+describe('stored custom mapping fields', () => {
+  it.each([
+    [{ venusPath: '/Dc/0/Voltage', signalkPath: 42 }, 'signalkPath is required'],
+    [{ venusPath: 7, signalkPath: 'custom.voltage' }, 'venusPath is required'],
+    [
+      {
+        venusPath: '/Dc/0/Voltage',
+        signalkPath: 'custom.voltage',
+        senderFilter: 'com.victronenergy.battery.1',
+        senderMatchMode: 'excat'
+      },
+      'invalid senderMatchMode "excat"'
+    ]
+  ])('%j is skipped', (entry, reason) => {
+    const { app, error } = appWithErrors()
+    const vsk = new VenusToSignalK(
+      app,
+      { customMappings: [entry] } as unknown as Partial<Config>,
+      () => undefined
+    )
+    expect(error).toHaveBeenCalledWith(expect.stringContaining(reason))
+    expect(values(vsk, '/Dc/0/Voltage', 'com.victronenergy.battery.10', 12.5)).not.toContainEqual(
+      expect.objectContaining({ path: 'custom.voltage' })
+    )
+  })
+})
