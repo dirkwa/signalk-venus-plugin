@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Delta, ServerAPI } from '@signalk/server-api'
+import type { Delta, Path, ServerAPI } from '@signalk/server-api'
 import { DEFAULTS, type Config } from '../src/config.js'
 import { VenusMqtt } from '../src/mqtt.js'
 import type { Message } from '../src/venusToDeltas.js'
@@ -39,7 +39,9 @@ const config: Config = {
 }
 
 function toDelta(m: Message): Delta[] {
-  return [{ updates: [{ values: [{ path: `x.${m.senderName}${m.path}`, value: m.value }] }] }]
+  return [
+    { updates: [{ values: [{ path: `x.${m.senderName}${m.path}` as Path, value: m.value }] }] }
+  ]
 }
 
 function receive(topic: string, value: unknown) {
