@@ -11,7 +11,9 @@ const CUSTOM_CONVERSIONS = [
 ] as const
 
 const INSTANCE_MAPPING_TYPES = [
+  'com.victronenergy.alternator',
   'com.victronenergy.battery',
+  'com.victronenergy.dcsource',
   'com.victronenergy.tank',
   'com.victronenergy.solarcharger',
   'com.victronenergy.vebus',
@@ -81,7 +83,15 @@ export function configSchema(knownPaths: string[] = [], knownSenders: string[] =
       Type.Array(
         Type.Object({
           type: Type.Enum(INSTANCE_MAPPING_TYPES, {
-            enumNames: ['Battery', 'Tank', 'Solar Charger', 'VE.Bus', 'Motor Drive']
+            enumNames: [
+              'Alternator',
+              'Battery',
+              'DC Source',
+              'Tank',
+              'Solar Charger',
+              'VE.Bus',
+              'Motor Drive'
+            ]
           }),
           venusId: Type.Number({ title: 'Venus Device Instance', description: '(Example: 257)' }),
           signalkId: Type.String({ title: 'Signal K Instance', description: '(Example: house)' })
