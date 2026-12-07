@@ -14,6 +14,14 @@
     },
     {
       "type": "npm",
+      "script": "typecheck",
+      "group": "build",
+      "problemMatcher": ["$tsc"],
+      "label": "npm: typecheck",
+      "detail": "tsc --noEmit -p tsconfig.eslint.json"
+    },
+    {
+      "type": "npm",
       "script": "watch",
       "group": {
         "kind": "build",
