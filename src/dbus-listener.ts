@@ -317,7 +317,7 @@ export class DbusListener {
     }
   }
 
-  private instanceName(service: Service): string {
+  private instanceName(service: Service): string | undefined {
     const mapping = this.options.instanceMappings?.find(
       (mapping) =>
         service.name.startsWith(mapping.type) &&
@@ -329,7 +329,7 @@ export class DbusListener {
     if (this.options.useDeviceNames && service.customName) {
       return service.customName
     }
-    return String(service.deviceInstance)
+    return service.deviceInstance === undefined ? undefined : String(service.deviceInstance)
   }
 
   // On a GX, Signal K reads the CAN bus itself: leave non-Victron devices to it

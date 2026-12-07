@@ -79,6 +79,10 @@ const propulsionPath = (m: Message, name: string) =>
     ? `propulsion.${m.instanceName}.${name}`
     : undefined
 
+// What PUT clients send for "on": JSON numbers and booleans, and strings from
+// form-based clients.
+const isOn = (value: Value) => value === 1 || value === true || value === '1' || value === 'on'
+
 export const getMappings = (
   app: ServerAPI,
   options: Partial<Config>,
@@ -498,7 +502,7 @@ export const getMappings = (
         putSupport: (_m) => {
           return {
             conversion: (value: Value) => {
-              return value === 1 || value === 'on' ? 1 : 0
+              return isOn(value) ? 1 : 0
             }
           }
         },
@@ -945,7 +949,7 @@ export const getMappings = (
       putSupport: (_m) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true || value === 'on' ? 1 : 0
+            return isOn(value) ? 1 : 0
           }
         }
       },
@@ -956,7 +960,7 @@ export const getMappings = (
       putSupport: (_m) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true || value === 'on' ? 1 : 0
+            return isOn(value) ? 1 : 0
           }
         }
       },
@@ -1116,7 +1120,7 @@ export const getMappings = (
       putSupport: (_m) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true ? 1 : 0
+            return isOn(value) ? 1 : 0
           }
         }
       }
@@ -1128,7 +1132,7 @@ export const getMappings = (
       putSupport: (_m) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true ? 1 : 0
+            return isOn(value) ? 1 : 0
           }
         }
       }
@@ -1160,7 +1164,7 @@ export const getMappings = (
       putSupport: (_m) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true ? 1 : 0
+            return isOn(value) ? 1 : 0
           }
         }
       }
@@ -1172,7 +1176,7 @@ export const getMappings = (
       putSupport: (_m) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true ? 1 : 0
+            return isOn(value) ? 1 : 0
           }
         }
       }
@@ -1184,7 +1188,7 @@ export const getMappings = (
       putSupport: (_m) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true ? 1 : 0
+            return isOn(value) ? 1 : 0
           }
         }
       }
@@ -1234,7 +1238,7 @@ export const getMappings = (
       putSupport: (_m) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true ? 1 : 0
+            return isOn(value) ? 1 : 0
           }
         }
       },
@@ -1268,7 +1272,7 @@ export const getMappings = (
       putSupport: (_m) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true ? 1 : 0
+            return isOn(value) ? 1 : 0
           }
         }
       },
@@ -1557,16 +1561,27 @@ const normalizeCustomMappings = (
   app: ServerAPI,
   options: Partial<Config>
 ): NormalizedCustomMapping[] => {
-  return (options.customMappings ?? [])
+  // stored settings reach start() without schema validation
+  const customMappings: unknown = options.customMappings ?? []
+  if (!Array.isArray(customMappings)) {
+    app.error('customMappings skipped: must be a list')
+    return []
+  }
+  return (customMappings as unknown[])
     .map((mapping, index) => normalizeCustomMapping(app, mapping, index))
     .filter((mapping): mapping is NormalizedCustomMapping => mapping !== undefined)
 }
 
 const normalizeCustomMapping = (
   app: ServerAPI,
-  mapping: CustomMappingConfig,
+  entry: unknown,
   index: number
 ): NormalizedCustomMapping | undefined => {
+  if (typeof entry !== 'object' || entry === null) {
+    app.error(`customMappings[${index}] skipped: not a mapping`)
+    return
+  }
+  const mapping = entry as CustomMappingConfig
   if (!mapping.signalkPath) {
     app.error(
       `customMappings[${index}] skipped: signalkPath is required and must be a non-empty string`
@@ -1607,7 +1622,13 @@ const normalizeCustomMapping = (
     }
   }
 
-  normalized.conversion = getCustomConversion(mapping.conversion)
+  if (mapping.conversion !== undefined && mapping.conversion !== 'none') {
+    if (!Object.hasOwn(customConversions, mapping.conversion)) {
+      app.error(`customMappings[${index}] skipped: unsupported conversion "${mapping.conversion}"`)
+      return
+    }
+    normalized.conversion = customConversions[mapping.conversion]
+  }
   return normalized
 }
 
@@ -1635,23 +1656,13 @@ const renderCustomPath = (template: string, m: Message) => {
   })
 }
 
-const getCustomConversion = (
-  conversion: CustomConversion | undefined
-): MappingConversion | undefined => {
-  if (conversion === undefined || conversion === 'none') {
-    return undefined
-  }
-
-  const conversions: Record<Exclude<CustomConversion, 'none'>, MappingConversion> = {
-    celsiusToKelvin,
-    percentToRatio,
-    ahToCoulomb,
-    kWhToJoules,
-    degsToRad,
-    zeroOneToBoolean: (msg: Message) => msg.value === 1
-  }
-
-  return conversions[conversion]
+const customConversions: Record<Exclude<CustomConversion, 'none'>, MappingConversion> = {
+  celsiusToKelvin,
+  percentToRatio,
+  ahToCoulomb,
+  kWhToJoules,
+  degsToRad,
+  zeroOneToBoolean: (msg: Message) => msg.value === 1
 }
 
 const getSwitchChannelIndex = (m: Message): string => {
@@ -1786,7 +1797,7 @@ const getSwitchStateMapping = (app: ServerAPI, state: MappingState) => {
       putSupport: (m: Message) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true || value === 'on' ? 1 : 0
+            return isOn(value) ? 1 : 0
           },
           confirmChange: (current: Value, requested: Value) => {
             // a momentary switch is back off before it can be confirmed
