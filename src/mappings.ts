@@ -84,6 +84,9 @@ export const getMappings = (
   options: Partial<Config>,
   state: MappingState
 ): VenusToSignalKMappings => {
+  const fromIgnoredGps = (m: Message) =>
+    options.usePosition === false && m.senderName.startsWith('com.victronenergy.gps')
+
   const mappings: VenusToSignalKMappings = {
     '/CustomName': [
       {
@@ -994,13 +997,15 @@ export const getMappings = (
       }
     },
     '/Course': {
-      path: 'navigation.courseOverGroundTrue',
+      path: (m) => (fromIgnoredGps(m) ? undefined : 'navigation.courseOverGroundTrue'),
       requiresInstance: false,
       conversion: degsToRad
     },
     '/Speed': {
       path: (m) => {
-        if (m.senderName.startsWith('com.victronenergy.gps')) {
+        if (fromIgnoredGps(m)) {
+          return undefined
+        } else if (m.senderName.startsWith('com.victronenergy.gps')) {
           return 'navigation.speedOverGround'
         } else {
           return makePath(m, `${m.instanceName}.speed`)
@@ -1013,7 +1018,7 @@ export const getMappings = (
       requiresInstance: false,
       conversion: (msg) => {
         state.lastLat = asNumber(msg.value)
-        if (state.lastLon && (options.usePosition === undefined || options.usePosition)) {
+        if (state.lastLon && options.usePosition !== false) {
           return {
             latitude: state.lastLat,
             longitude: state.lastLon,
@@ -1027,7 +1032,7 @@ export const getMappings = (
       requiresInstance: false,
       conversion: (msg) => {
         state.lastLon = asNumber(msg.value)
-        if (state.lastLat && (options.usePosition === undefined || options.usePosition)) {
+        if (state.lastLat && options.usePosition !== false) {
           return {
             latitude: state.lastLat,
             longitude: state.lastLon,
@@ -1041,11 +1046,7 @@ export const getMappings = (
       requiresInstance: false,
       conversion: (msg) => {
         state.lastAltitude = asNumber(msg.value)
-        if (
-          state.lastLat &&
-          state.lastLon &&
-          (options.usePosition === undefined || options.usePosition)
-        ) {
+        if (state.lastLat && state.lastLon && options.usePosition !== false) {
           return {
             latitude: state.lastLat,
             longitude: state.lastLon,

@@ -66,7 +66,11 @@ export function configSchema(knownPaths: string[] = [], knownSenders: string[] =
       default: 60
     }),
     useDeviceNames: Type.Boolean({ title: 'Use the device names for paths', default: false }),
-    usePosition: Type.Boolean({ title: 'Use the position from Venus OS', default: true }),
+    usePosition: Type.Boolean({
+      title: 'Use the GPS of Venus OS',
+      description: 'Position, course and speed of a GPS connected to the GX device',
+      default: true
+    }),
     relayPath0: Type.String({
       title: 'The Signal K path for relay 1',
       default: 'electrical.switches.venus-0'
