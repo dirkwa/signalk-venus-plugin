@@ -1237,8 +1237,7 @@ export const getMappings = (
             return value === 1 || value === true ? 1 : 0
           }
         }
-      },
-      units: 'bool'
+      }
     },
     '/ManualStartTimer': {
       path: (m) => {
@@ -1255,8 +1254,7 @@ export const getMappings = (
       },
       conversion: (msg) => {
         return Number(msg.value) === 1
-      },
-      units: 'bool'
+      }
     },
     '/AutoStartEnabled': {
       path: (m) => {
@@ -1271,8 +1269,7 @@ export const getMappings = (
             return value === 1 || value === true ? 1 : 0
           }
         }
-      },
-      units: 'bool'
+      }
     }
     /*
     '/SwitchableOutput/0/State': getSwitchStateMapping(app, state, 0),
@@ -1775,7 +1772,6 @@ const getDimmingSwitchMeta = (app: ServerAPI, state: MappingState, m: Message) =
 const getSwitchStateMapping = (app: ServerAPI, state: MappingState) => {
   return [
     {
-      units: 'bool',
       path: (m: Message) => {
         return makeSwitchPath(app, state, m, 'state')
       },
