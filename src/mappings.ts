@@ -88,11 +88,18 @@ export const getMappings = (
     '/CustomName': [
       {
         path: (m) => {
-          return hasText(m.value)
-            ? m.senderName.startsWith('com.victronenergy.temperature')
-              ? getTemperaturePath(m, options, 'name')
-              : makePath(m, `${m.instanceName}.name`)
-            : undefined
+          if (!hasText(m.value)) {
+            return undefined
+          }
+          if (m.senderName.startsWith('com.victronenergy.temperature')) {
+            return getTemperaturePath(m, options, 'name')
+          }
+          if (m.senderName.startsWith('com.victronenergy.tank')) {
+            return typeof m.fluidType === 'undefined'
+              ? undefined
+              : 'tanks.' + getFluidType(m.fluidType) + `.${m.instanceName}.name`
+          }
+          return makePath(m, `${m.instanceName}.name`)
         }
       },
       {
