@@ -439,6 +439,13 @@ export const getMappings = (
     '/Devices/0/ExtendStatus/PreferRenewableEnergy': {
       path: (m) => {
         return makePath(m, `${m.instanceName}.preferRenewableEnergy`, true)
+      },
+      putSupport: (_m) => {
+        return {
+          // the status is read-only; the setting behind it is this path
+          putPath: (_m: Message) => '/Dc/0/PreferRenewableEnergy',
+          conversion: (value: Value) => (value === 1 || value === true ? 1 : 0)
+        }
       }
     },
     '/Devices/0/ExtendStatus/PreferRenewableEnergyActive': {
