@@ -1133,6 +1133,26 @@ export const getMappings = (
         }
       }
     },
+    '/Info/MaxChargeVoltage': {
+      path: (m) => makePath(m, `${m.instanceName}.bms.maxChargeVoltage`),
+      units: 'V',
+      meta: { displayName: 'CVL', description: 'Charge voltage limit the BMS asks for' }
+    },
+    '/Info/MaxChargeCurrent': {
+      path: (m) => makePath(m, `${m.instanceName}.bms.maxChargeCurrent`),
+      units: 'A',
+      meta: { displayName: 'CCL', description: 'Charge current limit the BMS asks for' }
+    },
+    '/Info/MaxDischargeCurrent': {
+      path: (m) => makePath(m, `${m.instanceName}.bms.maxDischargeCurrent`),
+      units: 'A',
+      meta: { displayName: 'DCL', description: 'Discharge current limit the BMS asks for' }
+    },
+    '/Info/BatteryLowVoltage': {
+      path: (m) => makePath(m, `${m.instanceName}.bms.lowVoltage`),
+      units: 'V',
+      meta: { description: 'Voltage below which the BMS considers the battery empty' }
+    },
     '/Bms/BmsExpected': {
       path: (m) => {
         return makePath(m, `${m.instanceName}.bms.expected`)
