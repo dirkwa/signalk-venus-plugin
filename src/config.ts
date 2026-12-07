@@ -169,7 +169,7 @@ export function configSchema(knownPaths: string[] = [], knownSenders: string[] =
     blacklist: Type.Optional(
       Type.Array(
         Type.String({ enum: knownPaths.length > 0 ? knownPaths : ['no known paths yet'] }),
-        { title: 'Block List', description: 'These paths will be ignored' }
+        { title: 'Ignored Paths', description: 'These paths will be ignored' }
       )
     ),
     ignoredSenders: Type.Optional(
