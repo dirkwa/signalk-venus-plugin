@@ -446,7 +446,7 @@ export const getMappings = (
         return makePath(m, `${m.instanceName}.preferRenewableEnergyActive`, true)
       }
     },
-    'Devices/0/ExtendStatus/SustainMode': {
+    '/Devices/0/ExtendStatus/SustainMode': {
       path: (m) => {
         return makePath(m, `${m.instanceName}.sustainMode`, true)
       }
