@@ -13,6 +13,7 @@ const CUSTOM_CONVERSIONS = [
 const INSTANCE_MAPPING_TYPES = [
   'com.victronenergy.alternator',
   'com.victronenergy.battery',
+  'com.victronenergy.dcload',
   'com.victronenergy.dcsource',
   'com.victronenergy.tank',
   'com.victronenergy.solarcharger',
@@ -86,6 +87,7 @@ export function configSchema(knownPaths: string[] = [], knownSenders: string[] =
             enumNames: [
               'Alternator',
               'Battery',
+              'DC Load',
               'DC Source',
               'Tank',
               'Solar Charger',
