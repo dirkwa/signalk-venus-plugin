@@ -82,6 +82,10 @@ const propulsionPath = (m: Message, name: string) =>
 // What PUT clients send for "on": JSON numbers and booleans, and strings from
 // form-based clients.
 const isOn = (value: Value) => value === 1 || value === true || value === '1' || value === 'on'
+const isOff = (value: Value) => value === 0 || value === false || value === '0' || value === 'off'
+
+// undefined makes the PUT answer 400 instead of writing a guess
+const onOffOrUndefined = (value: Value) => (isOn(value) ? 1 : isOff(value) ? 0 : undefined)
 
 export const getMappings = (
   app: ServerAPI,
@@ -451,7 +455,7 @@ export const getMappings = (
         return {
           // the status is read-only; the setting behind it is this path
           putPath: (_m: Message) => '/Dc/0/PreferRenewableEnergy',
-          conversion: (value: Value) => (value === 1 || value === true ? 1 : 0)
+          conversion: onOffOrUndefined
         }
       }
     },
