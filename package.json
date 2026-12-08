@@ -19,10 +19,17 @@
     "signalk-category-hardware"
   ],
   "signalk": {
-    "displayName": "Victron Venus"
+    "displayName": "Victron Venus",
+    "appIcon": "./assets/icon.png",
+    "screenshots": [
+      "./docs/screenshots/connections.png",
+      "./docs/screenshots/paths.png"
+    ]
   },
   "files": [
-    "plugin/**/*"
+    "plugin/**/*",
+    "assets/icon.png",
+    "docs/screenshots/*.png"
   ],
   "engines": {
     "node": ">=24"
