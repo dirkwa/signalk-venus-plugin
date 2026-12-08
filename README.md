@@ -25,7 +25,9 @@ Use the #victron channel on [Discord](https://discord.gg/uuZrwz4dCS).
 
 ## Plugin installation & configuration
 
-Installing is simple. The plugin is available in the signalk app store. Simply click to install.
+This fork comes with the `ghcr.io/dirkwa/signalk-server:dirkwa` image; run that image and the
+plugin is there. The Signal K App Store installs the upstream plugin instead, and its updates are
+greyed out in the image so they cannot replace this one.
 
 Then there are two settings. The first is how to connect to Venus OS. Choose between these:
 
