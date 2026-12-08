@@ -50,17 +50,17 @@ Option D is mostly usefull for developer testing/debugging with other peoples sy
 
 A tank is published under `tanks.<group>.<instance>`, the group from the fluid type set on the GX:
 
-| Venus fluid type | Signal K group |
-| --- | --- |
-| Fuel, Gasoline, Diesel | `fuel` |
-| Fresh water | `freshWater` |
-| Waste water | `wasteWater` |
-| Black water | `blackWater` |
-| Live well | `liveWell` |
-| Oil | `lubrication` |
-| LPG, LNG | `gas` |
-| Hydraulic oil | `hydraulicOil` |
-| Raw water | `rawWater` |
+| Venus fluid type       | Signal K group |
+| ---------------------- | -------------- |
+| Fuel, Gasoline, Diesel | `fuel`         |
+| Fresh water            | `freshWater`   |
+| Waste water            | `wasteWater`   |
+| Black water            | `blackWater`   |
+| Live well              | `liveWell`     |
+| Oil                    | `lubrication`  |
+| LPG, LNG               | `gas`          |
+| Hydraulic oil          | `hydraulicOil` |
+| Raw water              | `rawWater`     |
 
 Tanks of type Gasoline, Diesel, LPG, LNG, Hydraulic oil and Raw water were published under
 `tanks.unknown` before; dashboards that read them there need the new group. Two tanks of one group
