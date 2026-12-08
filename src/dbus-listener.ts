@@ -103,11 +103,17 @@ export class DbusListener {
     bus.connection.on('message', (m: DbusMessage) => {
       this.signalReceive(m)
     })
+    // A failing socket reports 'error' and then 'end'; only the first one
+    // of the current connection may start a reconnect.
     bus.connection.on('error', (err: unknown) => {
-      this.connectionLost(err)
+      if (this.bus === bus) {
+        this.connectionLost(err)
+      }
     })
     bus.connection.on('end', () => {
-      this.connectionLost(undefined)
+      if (this.bus === bus) {
+        this.connectionLost(undefined)
+      }
     })
 
     const ignore = () => undefined
@@ -124,8 +130,7 @@ export class DbusListener {
       this.reconnectTimer = null
     }
     this.stopWatchdog()
-    this.bus?.connection.removeAllListeners()
-    this.bus = null
+    this.closeBus()
     this.services = {}
     this.app.setPluginStatus('D-Bus connection stopped')
   }
@@ -146,8 +151,11 @@ export class DbusListener {
     this.app.error(msg)
     this.clearPolling()
     this.stopWatchdog()
-    this.bus = null
+    this.closeBus()
     this.services = {}
+    if (this.reconnectTimer) {
+      return
+    }
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null
       this.app.setPluginStatus('retrying D-Bus connection')
@@ -195,17 +203,18 @@ export class DbusListener {
   }
 
   private forceReconnect() {
+    this.connectionLost(new Error('watchdog: no D-Bus activity detected'))
+  }
+
+  /** Drops the connection for good, so a lost or replaced one sends nothing more. */
+  private closeBus() {
     const connection = this.bus?.connection
+    this.bus = null
     if (connection) {
       connection.removeAllListeners()
-      try {
-        connection.stream?.destroy()
-      } catch (_e) {
-        // socket already gone, nothing to clean up
-      }
+      connection.on('error', () => undefined)
+      connection.stream?.destroy()
     }
-    this.bus = null
-    this.connectionLost(new Error('watchdog: no D-Bus activity detected'))
   }
 
   private pollDbus() {
