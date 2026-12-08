@@ -547,6 +547,11 @@ export const getMappings = (
     },
     '/Temperature': {
       path: (m) => {
+        if (m.senderName.startsWith('com.victronenergy.tank')) {
+          return typeof m.fluidType === 'undefined'
+            ? undefined
+            : 'tanks.' + getFluidType(m.fluidType) + `.${m.instanceName}.temperature`
+        }
         return typeof m.temperatureType === 'undefined' ? undefined : getTemperaturePath(m, options)
       },
       conversion: celsiusToKelvin,
