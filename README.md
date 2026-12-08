@@ -205,9 +205,11 @@ you could fill out:
 ### Notes
 
 - Use `Interpret Venus Path As Regex` only when you need it. Most mappings should be exact path matches.
-- A regex mapping applies only to Venus paths the plugin does not map itself. To publish a path the
-  plugin already maps somewhere else too, use an exact match: exact custom mappings are added to the
-  built-in ones.
+- Exact mappings are checked before regex mappings, so a regex mapping never applies to a Venus path
+  the plugin maps exactly itself. To publish such a path somewhere else too, use an exact match:
+  exact custom mappings are added to the built-in ones.
+- Custom regex mappings are checked before the plugin's own regex mappings. A custom regex that
+  matches, for example, `/Voltages/Cell1` replaces the built-in cell voltage mapping for it.
 - Leave `D-Bus Sender Filter` blank when the Venus path is specific enough by itself.
 - Use `Prefix` sender matching when you want one rule to apply to a whole device family such as `com.victronenergy.vebus`.
 
