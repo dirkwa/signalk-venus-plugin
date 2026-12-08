@@ -10,6 +10,7 @@ const VICTRON_N2K_MANUFACTURER = 358
 const FALLBACK_DEVICE_INSTANCE = 99
 const RECONNECT_DELAY_MS = 5000
 const DEFAULT_POLL_INTERVAL_S = 20
+const DEFAULT_LINK_LOSS_TIMEOUT_S = 60
 const HEARTBEAT_INTERVAL_MS = 15000
 const KEEPALIVE_DELAY_MS = 10000
 
@@ -57,9 +58,9 @@ export class DbusListener {
     private readonly address: string | undefined,
     private readonly options: Config
   ) {
-    // 0 kept its upstream meaning, the default; MQTT turns resending off with -1
+    // 0 keeps its upstream meaning, the default; MQTT turns resending off with -1
     this.pollInterval = options.pollInterval || DEFAULT_POLL_INTERVAL_S
-    this.linkLossTimeout = options.linkLossTimeout * 1000
+    this.linkLossTimeout = (options.linkLossTimeout || DEFAULT_LINK_LOSS_TIMEOUT_S) * 1000
     this.connect()
   }
 
