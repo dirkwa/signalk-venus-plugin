@@ -298,21 +298,33 @@ export const getMappings = (
       path: (m) => `electrical.solar.${m.instanceName}.panelPower`,
       units: 'W'
     },
+    '/Yield/User': {
+      path: (m) => `electrical.solar.${m.instanceName}.userYield`,
+      conversion: kWhToJoules,
+      units: 'J',
+      meta: { description: 'Yield since the user last reset the counter' }
+    },
     '/Yield/System': {
       path: (m) => `electrical.solar.${m.instanceName}.systemYield`,
       conversion: kWhToJoules,
       units: 'J'
     },
-    '/History/Daily/0/Yield': {
-      path: (m) => `electrical.solar.${m.instanceName}.yieldToday`,
-      conversion: kWhToJoules,
-      units: 'J'
-    },
-    '/History/Daily/1/Yield': {
-      path: (m) => `electrical.solar.${m.instanceName}.yieldYesterday`,
-      conversion: kWhToJoules,
-      units: 'J'
-    },
+    '/History/Daily/0/Yield': [
+      {
+        path: (m) => `electrical.solar.${m.instanceName}.yieldToday`,
+        conversion: kWhToJoules,
+        units: 'J'
+      },
+      ...solarDailyMappings.Yield
+    ],
+    '/History/Daily/1/Yield': [
+      {
+        path: (m) => `electrical.solar.${m.instanceName}.yieldYesterday`,
+        conversion: kWhToJoules,
+        units: 'J'
+      },
+      ...solarDailyMappings.Yield
+    ],
     '/Load/State': {
       path: (m) => {
         return makePath(m, `${m.instanceName}.loadState`)
@@ -1448,6 +1460,10 @@ export const getRegExMappings = (
     // cover every dbus-serialbattery BATTERY_CELL_DATA_FORMAT: the cell number
     // is captured dynamically, so any pack size and any number of battery
     // instances are handled without further code.
+    ...Object.entries(solarDailyMappings).map(([field, mappings]) => ({
+      regex: new RegExp(`^/History/Daily/\\d+/${field}$`),
+      mappings
+    })),
     {
       regex: CELL_VOLTAGE_FORMAT_1_RE,
       mappings: getCellMapping(CELL_VOLTAGE_FORMAT_1_RE, 'voltage', 'V')
@@ -1461,6 +1477,53 @@ export const getRegExMappings = (
       mappings: getCellMapping(CELL_BALANCING_RE, 'balancing')
     }
   ]
+}
+
+/*
+ * A solar charger's daily history, as its own display shows it: Venus keeps
+ * up to 31 days under /History/Daily/<n>/, n days ago (0 is today), and
+ * moves every day one index on at midnight.
+ *
+ *   electrical.solar.<instance>.history.daily.<n>.<leaf>
+ */
+const SOLAR_DAY_RE = /^\/History\/Daily\/(\d+)\//
+
+const minutesToSeconds = (m: Message) => Number(m.value) * 60
+
+const solarDailyMapping = (
+  leaf: string,
+  units: string,
+  description: string,
+  conversion?: MappingConversion
+): VenusToSignalKMapping[] => [
+  {
+    path: (m: Message) => {
+      const day = m.path.match(SOLAR_DAY_RE)?.[1]
+      return day === undefined || !m.senderName.startsWith('com.victronenergy.solarcharger')
+        ? undefined
+        : `electrical.solar.${m.instanceName}.history.daily.${day}.${leaf}`
+    },
+    units,
+    conversion,
+    meta: { description: `${description}, on the day this many days ago (0 is today)` }
+  }
+]
+
+const solarDailyMappings = {
+  Yield: solarDailyMapping('yield', 'J', 'Energy the charger produced', kWhToJoules),
+  MaxPower: solarDailyMapping('maxPower', 'W', 'Highest PV power'),
+  MaxPvVoltage: solarDailyMapping('maxPvVoltage', 'V', 'Highest PV voltage'),
+  MaxBatteryVoltage: solarDailyMapping('maxBatteryVoltage', 'V', 'Highest battery voltage'),
+  MinBatteryVoltage: solarDailyMapping('minBatteryVoltage', 'V', 'Lowest battery voltage'),
+  MaxBatteryCurrent: solarDailyMapping('maxBatteryCurrent', 'A', 'Highest charge current'),
+  TimeInBulk: solarDailyMapping('timeInBulk', 's', 'Time in bulk', minutesToSeconds),
+  TimeInAbsorption: solarDailyMapping(
+    'timeInAbsorption',
+    's',
+    'Time in absorption',
+    minutesToSeconds
+  ),
+  TimeInFloat: solarDailyMapping('timeInFloat', 's', 'Time in float', minutesToSeconds)
 }
 
 /*
