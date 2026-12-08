@@ -34,6 +34,18 @@ function brokerUrl(options: Config) {
   return `${options.installType}://${options.MQTT.host}:${port}`
 }
 
+/** Marks of the virtual devices Signal K plugins create on the GX, which echo Signal K's own data. */
+function marksVirtualDevice(last: string | undefined, value: Value) {
+  if (typeof value !== 'string') {
+    return false
+  }
+  return (
+    (last === 'ProcessName' && value === 'signalk-virtual-device') ||
+    (last === 'Serial' && value.startsWith('SK') && value.includes('SIGNALK')) ||
+    (last === 'ProductName' && value.includes('SignalK Virtual'))
+  )
+}
+
 function hasValues(delta: Delta) {
   return delta.updates.some((update) => 'values' in update && update.values.length > 0)
 }
@@ -52,6 +64,8 @@ export class VenusMqtt {
   private fluidTypes: Record<string, number | null> = {}
   private temperatureTypes: Record<string, number | null> = {}
   private switchTypes: Record<string, number | null> = {}
+  /** `<type>/<instance>` of the virtual devices Signal K created. */
+  private virtualDevices = new Set<string>()
   private pollTimer: NodeJS.Timeout | undefined
   private keepAliveTimer: NodeJS.Timeout | undefined
 
@@ -106,6 +120,7 @@ export class VenusMqtt {
       this.sentDeltas = {}
       this.customNames = {}
       this.customNameTimeouts = {}
+      this.virtualDevices.clear()
       if (!this.isVRM) {
         this.needsID = true
         this.portalID = undefined
@@ -135,13 +150,18 @@ export class VenusMqtt {
   }
 
   /** Writes a value for a topic, as `N/...` read it. */
+  /** False when the broker is not connected, so nothing was sent. */
   write(topic: string, putPath: string | undefined, value: Value) {
+    if (!this.client?.connected) {
+      return false
+    }
     const parts = topic.split('/')
     // N/985dadcb01dd/system/0/Dc/System/Power
     const wtopic = putPath
       ? `W/${parts[1] ?? ''}/${parts[2] ?? ''}/${parts[3] ?? ''}${putPath}`
       : 'W' + topic.slice(1)
-    this.client?.publish(wtopic, JSON.stringify({ value }))
+    this.client.publish(wtopic, JSON.stringify({ value }))
+    return true
   }
 
   private setupSubscription(client: MqttClient) {
@@ -192,6 +212,10 @@ export class VenusMqtt {
   /** An empty message means the value has gone: publish null for what it set. */
   private wentOffline(topic: string) {
     this.app.debug(`offline: ${topic}`)
+    this.withdraw(topic)
+  }
+
+  private withdraw(topic: string) {
     const info = this.sentDeltas[topic]
     if (!info) {
       return
@@ -244,6 +268,15 @@ export class VenusMqtt {
     const instance = parts[3] ?? ''
     const last = parts[parts.length - 1]
     const senderName = `com.victronenergy.${type}.${instance}`
+    const device = `${type}/${instance}`
+
+    if (this.virtualDevices.has(device)) {
+      return
+    }
+    if (marksVirtualDevice(last, value)) {
+      this.ignoreVirtualDevice(device, senderName)
+      return
+    }
 
     if (this.waitingForCustomName(senderName, type, instance, last, value)) {
       return
@@ -311,6 +344,16 @@ export class VenusMqtt {
       this.sentDeltas[topic] = { deltas: structuredClone(deltas), time: Date.now() }
       for (const delta of deltas) {
         this.hooks.publish(delta)
+      }
+    }
+  }
+
+  private ignoreVirtualDevice(device: string, senderName: string) {
+    this.app.debug(`ignoring ${senderName}, a virtual device created by Signal K`)
+    this.virtualDevices.add(device)
+    for (const topic of Object.keys(this.sentDeltas)) {
+      if (topic.split('/').slice(2, 4).join('/') === device) {
+        this.withdraw(topic)
       }
     }
   }
