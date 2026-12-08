@@ -1,0 +1,47 @@
+name: Release Please
+
+on:
+  push:
+    branches: [master]
+  # Run by hand to refresh the release PR.
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  # Only let releasable pushes through. Reads commit subjects, which
+  # assumes PRs are squash-merged.
+  gate:
+    runs-on: ubuntu-24.04
+    outputs:
+      releasable: ${{ steps.check.outputs.releasable }}
+    steps:
+      - id: check
+        env:
+          MESSAGES: ${{ toJSON(github.event.commits.*.message) }}
+          RELEASABLE: '^((feat|fix|perf|revert)(\([^)]*\))?!?: |[a-z]+(\([^)]*\))?!: |build\(deps\): |Revert |chore(\([^)]*\))?: release v?[0-9])'
+        run: |
+          if jq -e --arg re "$RELEASABLE" '(length == 0) or (length >= 2048) or ([.[] | (split("\n")[0] | test($re)) or test("\nBREAKING[- ]CHANGE: ") or test("\nRelease-As: "; "i")] | any)' <<< "$MESSAGES" > /dev/null; then
+            echo "releasable=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "releasable=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  release-please:
+    needs: gate
+    if: ${{ needs.gate.outputs.releasable == 'true' }}
+    # On the job, not the workflow: a skipped docs-only run must not replace
+    # a pending release run.
+    concurrency:
+      group: release-please
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      # No inputs: setting release-type here would ignore release-please-config.json.
+      # Nothing is published to npm: the plugin ships only in the dirkwa
+      # signalk-server image, which bundles this repository's master.
+      - uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5
