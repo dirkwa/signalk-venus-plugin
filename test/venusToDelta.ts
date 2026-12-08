@@ -54,6 +54,7 @@ const files = [
       'electrical.inverters.274.acin.currentLimit',
       'electrical.inverters.274.acin.1.currentLimit',
       'electrical.inverters.274.acState.ignoreAcIn1.state',
+      'electrical.inverters.274.preferRenewableEnergy',
       'electrical.switches.venus-1.state',
       'electrical.switches.venus-0.state',
       'electrical.switches.100.cabinLights.state',
