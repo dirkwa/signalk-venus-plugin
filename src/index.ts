@@ -53,10 +53,9 @@ export default function (app: ServerAPI): Plugin {
 
   function writeToVenus(m: Message, putPath: string | undefined, value: Value) {
     if (mqttClient && m.topic !== undefined) {
-      mqttClient.write(m.topic, putPath, value)
-    } else {
-      dbusListener?.setValue(m.senderName, putPath ?? m.path, value)
+      return mqttClient.write(m.topic, putPath, value)
     }
+    return dbusListener?.setValue(m.senderName, putPath ?? m.path, value) ?? false
   }
 
   function actionHandler(
@@ -78,7 +77,9 @@ export default function (app: ServerAPI): Plugin {
         }
       }
 
-      writeToVenus(m, putPath, value)
+      if (!writeToVenus(m, putPath, value)) {
+        return { state: 'COMPLETED', statusCode: 503, message: 'Not connected to Venus OS' }
+      }
 
       setTimeout(() => {
         const current = (app.getSelfPath(skpath) as { value?: Value } | undefined)?.value

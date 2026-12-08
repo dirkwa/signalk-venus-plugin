@@ -303,7 +303,7 @@ export class DbusListener {
       service.temperatureType = data.TemperatureType as number
     }
     if (service.name.startsWith('com.victronenergy.switch') && data.Type !== undefined) {
-      data.switchType = data.Type
+      service.switchType = data.Type as number
     }
 
     const instanceName = this.instanceName(service)
@@ -416,9 +416,13 @@ export class DbusListener {
     }
   }
 
+  /** False when D-Bus is not connected, so nothing was sent. */
   setValue(destination: string, path: string, value: Value) {
     this.app.debug(`setValue: ${destination} ${path} = ${JSON.stringify(value)}`)
-    this.bus?.invoke(
+    if (!this.bus) {
+      return false
+    }
+    this.bus.invoke(
       {
         path,
         destination,
@@ -434,5 +438,6 @@ export class DbusListener {
         }
       }
     )
+    return true
   }
 }

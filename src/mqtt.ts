@@ -135,13 +135,18 @@ export class VenusMqtt {
   }
 
   /** Writes a value for a topic, as `N/...` read it. */
+  /** False when the broker is not connected, so nothing was sent. */
   write(topic: string, putPath: string | undefined, value: Value) {
+    if (!this.client?.connected) {
+      return false
+    }
     const parts = topic.split('/')
     // N/985dadcb01dd/system/0/Dc/System/Power
     const wtopic = putPath
       ? `W/${parts[1] ?? ''}/${parts[2] ?? ''}/${parts[3] ?? ''}${putPath}`
       : 'W' + topic.slice(1)
-    this.client?.publish(wtopic, JSON.stringify({ value }))
+    this.client.publish(wtopic, JSON.stringify({ value }))
+    return true
   }
 
   private setupSubscription(client: MqttClient) {
