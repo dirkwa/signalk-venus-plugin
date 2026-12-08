@@ -46,6 +46,26 @@ Also ensure that MQTT is turned on in the GX-devices Services Settings.
 
 Option D is mostly usefull for developer testing/debugging with other peoples systems, but could also be used if running signalk in a different location or network that the GC device
 
+## Tanks
+
+A tank is published under `tanks.<group>.<instance>`, the group from the fluid type set on the GX:
+
+| Venus fluid type | Signal K group |
+| --- | --- |
+| Fuel, Gasoline, Diesel | `fuel` |
+| Fresh water | `freshWater` |
+| Waste water | `wasteWater` |
+| Black water | `blackWater` |
+| Live well | `liveWell` |
+| Oil | `lubrication` |
+| LPG, LNG | `gas` |
+| Hydraulic oil | `hydraulicOil` |
+| Raw water | `rawWater` |
+
+Tanks of type Gasoline, Diesel, LPG, LNG, Hydraulic oil and Raw water were published under
+`tanks.unknown` before; dashboards that read them there need the new group. Two tanks of one group
+need different instances: give them different Signal K ids in the instance mappings.
+
 ## Battery cell voltages
 
 If a battery is driven by a BMS that publishes per-cell data on dbus — most
