@@ -18,7 +18,7 @@ const debug = Debug('signalk-venus-plugin:venusToDeltas')
 export type Message = {
   path: string
   venusName?: string
-  instanceName: string
+  instanceName?: string
   senderName: string
   topic?: string
   value: Value
@@ -153,10 +153,7 @@ export class VenusToSignalK {
 
   /** Adds any meta delta to `deltas` and returns the value delta, if any. */
   private mapMessage(m: Message, mapping: VenusToSignalKMapping, deltas: Delta[]) {
-    if (
-      (mapping.requiresInstance ?? true) &&
-      (m.instanceName as string | undefined) === undefined
-    ) {
+    if ((mapping.requiresInstance ?? true) && m.instanceName === undefined) {
       debug(`mapping: skipping: ${m.senderName}`)
       return undefined
     }

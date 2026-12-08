@@ -79,11 +79,18 @@ const propulsionPath = (m: Message, name: string) =>
     ? `propulsion.${m.instanceName}.${name}`
     : undefined
 
+// What PUT clients send for "on": JSON numbers and booleans, and strings from
+// form-based clients.
+const isOn = (value: Value) => value === 1 || value === true || value === '1' || value === 'on'
+
 export const getMappings = (
   app: ServerAPI,
   options: Partial<Config>,
   state: MappingState
 ): VenusToSignalKMappings => {
+  const fromIgnoredGps = (m: Message) =>
+    options.usePosition === false && m.senderName.startsWith('com.victronenergy.gps')
+
   const mappings: VenusToSignalKMappings = {
     '/CustomName': [
       {
@@ -505,7 +512,7 @@ export const getMappings = (
         putSupport: (_m) => {
           return {
             conversion: (value: Value) => {
-              return value === 1 || value === 'on' ? 1 : 0
+              return isOn(value) ? 1 : 0
             }
           }
         },
@@ -952,7 +959,7 @@ export const getMappings = (
       putSupport: (_m) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true || value === 'on' ? 1 : 0
+            return isOn(value) ? 1 : 0
           }
         }
       },
@@ -963,7 +970,7 @@ export const getMappings = (
       putSupport: (_m) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true || value === 'on' ? 1 : 0
+            return isOn(value) ? 1 : 0
           }
         }
       },
@@ -1001,13 +1008,15 @@ export const getMappings = (
       }
     },
     '/Course': {
-      path: 'navigation.courseOverGroundTrue',
+      path: (m) => (fromIgnoredGps(m) ? undefined : 'navigation.courseOverGroundTrue'),
       requiresInstance: false,
       conversion: degsToRad
     },
     '/Speed': {
       path: (m) => {
-        if (m.senderName.startsWith('com.victronenergy.gps')) {
+        if (fromIgnoredGps(m)) {
+          return undefined
+        } else if (m.senderName.startsWith('com.victronenergy.gps')) {
           return 'navigation.speedOverGround'
         } else {
           return makePath(m, `${m.instanceName}.speed`)
@@ -1020,7 +1029,7 @@ export const getMappings = (
       requiresInstance: false,
       conversion: (msg) => {
         state.lastLat = asNumber(msg.value)
-        if (state.lastLon && (options.usePosition === undefined || options.usePosition)) {
+        if (state.lastLon && options.usePosition !== false) {
           return {
             latitude: state.lastLat,
             longitude: state.lastLon,
@@ -1034,7 +1043,7 @@ export const getMappings = (
       requiresInstance: false,
       conversion: (msg) => {
         state.lastLon = asNumber(msg.value)
-        if (state.lastLat && (options.usePosition === undefined || options.usePosition)) {
+        if (state.lastLat && options.usePosition !== false) {
           return {
             latitude: state.lastLat,
             longitude: state.lastLon,
@@ -1048,11 +1057,7 @@ export const getMappings = (
       requiresInstance: false,
       conversion: (msg) => {
         state.lastAltitude = asNumber(msg.value)
-        if (
-          state.lastLat &&
-          state.lastLon &&
-          (options.usePosition === undefined || options.usePosition)
-        ) {
+        if (state.lastLat && state.lastLon && options.usePosition !== false) {
           return {
             latitude: state.lastLat,
             longitude: state.lastLon,
@@ -1123,7 +1128,7 @@ export const getMappings = (
       putSupport: (_m) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true ? 1 : 0
+            return isOn(value) ? 1 : 0
           }
         }
       }
@@ -1135,7 +1140,7 @@ export const getMappings = (
       putSupport: (_m) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true ? 1 : 0
+            return isOn(value) ? 1 : 0
           }
         }
       }
@@ -1167,7 +1172,7 @@ export const getMappings = (
       putSupport: (_m) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true ? 1 : 0
+            return isOn(value) ? 1 : 0
           }
         }
       }
@@ -1179,7 +1184,7 @@ export const getMappings = (
       putSupport: (_m) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true ? 1 : 0
+            return isOn(value) ? 1 : 0
           }
         }
       }
@@ -1191,7 +1196,7 @@ export const getMappings = (
       putSupport: (_m) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true ? 1 : 0
+            return isOn(value) ? 1 : 0
           }
         }
       }
@@ -1241,11 +1246,10 @@ export const getMappings = (
       putSupport: (_m) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true ? 1 : 0
+            return isOn(value) ? 1 : 0
           }
         }
-      },
-      units: 'bool'
+      }
     },
     '/ManualStartTimer': {
       path: (m) => {
@@ -1262,8 +1266,7 @@ export const getMappings = (
       },
       conversion: (msg) => {
         return Number(msg.value) === 1
-      },
-      units: 'bool'
+      }
     },
     '/AutoStartEnabled': {
       path: (m) => {
@@ -1275,11 +1278,10 @@ export const getMappings = (
       putSupport: (_m) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true ? 1 : 0
+            return isOn(value) ? 1 : 0
           }
         }
-      },
-      units: 'bool'
+      }
     }
     /*
     '/SwitchableOutput/0/State': getSwitchStateMapping(app, state, 0),
@@ -1560,28 +1562,42 @@ type NormalizedCustomMapping = {
   conversion?: MappingConversion
 }
 
+const SENDER_MATCH_MODES = new Set<unknown>(['exact', 'prefix'])
+
 const normalizeCustomMappings = (
   app: ServerAPI,
   options: Partial<Config>
 ): NormalizedCustomMapping[] => {
-  return (options.customMappings ?? [])
+  // stored settings reach start() without schema validation
+  const customMappings: unknown = options.customMappings ?? []
+  if (!Array.isArray(customMappings)) {
+    app.error('customMappings skipped: must be a list')
+    return []
+  }
+  return (customMappings as unknown[])
     .map((mapping, index) => normalizeCustomMapping(app, mapping, index))
     .filter((mapping): mapping is NormalizedCustomMapping => mapping !== undefined)
 }
 
 const normalizeCustomMapping = (
   app: ServerAPI,
-  mapping: CustomMappingConfig,
+  entry: unknown,
   index: number
 ): NormalizedCustomMapping | undefined => {
-  if (!mapping.signalkPath) {
+  if (typeof entry !== 'object' || entry === null) {
+    app.error(`customMappings[${index}] skipped: not a mapping`)
+    return
+  }
+  const mapping = entry as CustomMappingConfig
+  const stored = entry as Record<string, unknown>
+  if (typeof stored.signalkPath !== 'string' || stored.signalkPath === '') {
     app.error(
       `customMappings[${index}] skipped: signalkPath is required and must be a non-empty string`
     )
     return
   }
 
-  if (!mapping.venusPath) {
+  if (typeof stored.venusPath !== 'string' || stored.venusPath === '') {
     app.error(
       `customMappings[${index}] skipped: venusPath is required and must be a non-empty string`
     )
@@ -1606,6 +1622,13 @@ const normalizeCustomMapping = (
     normalized.venusPath = mapping.venusPath
   }
 
+  if (stored.senderMatchMode !== undefined && !SENDER_MATCH_MODES.has(stored.senderMatchMode)) {
+    app.error(
+      `customMappings[${index}] skipped: invalid senderMatchMode ${JSON.stringify(stored.senderMatchMode)}`
+    )
+    return
+  }
+
   if (mapping.senderFilter) {
     if (mapping.senderMatchMode === 'exact') {
       normalized.senderNameExact = mapping.senderFilter
@@ -1614,7 +1637,13 @@ const normalizeCustomMapping = (
     }
   }
 
-  normalized.conversion = getCustomConversion(mapping.conversion)
+  if (mapping.conversion !== undefined && mapping.conversion !== 'none') {
+    if (!Object.hasOwn(customConversions, mapping.conversion)) {
+      app.error(`customMappings[${index}] skipped: unsupported conversion "${mapping.conversion}"`)
+      return
+    }
+    normalized.conversion = customConversions[mapping.conversion]
+  }
   return normalized
 }
 
@@ -1642,23 +1671,13 @@ const renderCustomPath = (template: string, m: Message) => {
   })
 }
 
-const getCustomConversion = (
-  conversion: CustomConversion | undefined
-): MappingConversion | undefined => {
-  if (conversion === undefined || conversion === 'none') {
-    return undefined
-  }
-
-  const conversions: Record<Exclude<CustomConversion, 'none'>, MappingConversion> = {
-    celsiusToKelvin,
-    percentToRatio,
-    ahToCoulomb,
-    kWhToJoules,
-    degsToRad,
-    zeroOneToBoolean: (msg: Message) => msg.value === 1
-  }
-
-  return conversions[conversion]
+const customConversions: Record<Exclude<CustomConversion, 'none'>, MappingConversion> = {
+  celsiusToKelvin,
+  percentToRatio,
+  ahToCoulomb,
+  kWhToJoules,
+  degsToRad,
+  zeroOneToBoolean: (msg: Message) => msg.value === 1
 }
 
 const getSwitchChannelIndex = (m: Message): string => {
@@ -1782,7 +1801,6 @@ const getDimmingSwitchMeta = (app: ServerAPI, state: MappingState, m: Message) =
 const getSwitchStateMapping = (app: ServerAPI, state: MappingState) => {
   return [
     {
-      units: 'bool',
       path: (m: Message) => {
         return makeSwitchPath(app, state, m, 'state')
       },
@@ -1793,7 +1811,7 @@ const getSwitchStateMapping = (app: ServerAPI, state: MappingState) => {
       putSupport: (m: Message) => {
         return {
           conversion: (value: Value) => {
-            return value === 1 || value === true || value === 'on' ? 1 : 0
+            return isOn(value) ? 1 : 0
           },
           confirmChange: (current: Value, requested: Value) => {
             // a momentary switch is back off before it can be confirmed

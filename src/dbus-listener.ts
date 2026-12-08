@@ -9,6 +9,8 @@ const VICTRON_N2K_MANUFACTURER = 358
 /** Services without /DeviceInstance (settings, the VRM logger, ...) still need one. */
 const FALLBACK_DEVICE_INSTANCE = 99
 const RECONNECT_DELAY_MS = 5000
+const DEFAULT_POLL_INTERVAL_S = 20
+const DEFAULT_LINK_LOSS_TIMEOUT_S = 60
 const HEARTBEAT_INTERVAL_MS = 15000
 const KEEPALIVE_DELAY_MS = 10000
 
@@ -56,8 +58,9 @@ export class DbusListener {
     private readonly address: string | undefined,
     private readonly options: Config
   ) {
-    this.pollInterval = options.pollInterval
-    this.linkLossTimeout = options.linkLossTimeout * 1000
+    // 0 keeps its upstream meaning, the default; MQTT turns resending off with -1
+    this.pollInterval = options.pollInterval || DEFAULT_POLL_INTERVAL_S
+    this.linkLossTimeout = (options.linkLossTimeout || DEFAULT_LINK_LOSS_TIMEOUT_S) * 1000
     this.connect()
   }
 
@@ -300,7 +303,7 @@ export class DbusListener {
       service.temperatureType = data.TemperatureType as number
     }
     if (service.name.startsWith('com.victronenergy.switch') && data.Type !== undefined) {
-      data.switchType = data.Type
+      service.switchType = data.Type as number
     }
 
     const instanceName = this.instanceName(service)
@@ -317,7 +320,7 @@ export class DbusListener {
     }
   }
 
-  private instanceName(service: Service): string {
+  private instanceName(service: Service): string | undefined {
     const mapping = this.options.instanceMappings?.find(
       (mapping) =>
         service.name.startsWith(mapping.type) &&
@@ -329,7 +332,7 @@ export class DbusListener {
     if (this.options.useDeviceNames && service.customName) {
       return service.customName
     }
-    return String(service.deviceInstance)
+    return service.deviceInstance === undefined ? undefined : String(service.deviceInstance)
   }
 
   // On a GX, Signal K reads the CAN bus itself: leave non-Victron devices to it
@@ -405,14 +408,21 @@ export class DbusListener {
         value: item.value,
         text: item.text,
         instanceName,
-        senderName: service.name
+        senderName: service.name,
+        fluidType: service.fluidType,
+        temperatureType: service.temperatureType,
+        switchType: service.switchType
       })
     }
   }
 
+  /** False when D-Bus is not connected, so nothing was sent. */
   setValue(destination: string, path: string, value: Value) {
     this.app.debug(`setValue: ${destination} ${path} = ${JSON.stringify(value)}`)
-    this.bus?.invoke(
+    if (!this.bus) {
+      return false
+    }
+    this.bus.invoke(
       {
         path,
         destination,
@@ -428,5 +438,6 @@ export class DbusListener {
         }
       }
     )
+    return true
   }
 }
