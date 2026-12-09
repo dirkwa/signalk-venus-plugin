@@ -94,6 +94,8 @@ export const getMappings = (
 ): VenusToSignalKMappings => {
   const fromIgnoredGps = (m: Message) =>
     options.usePosition === false && m.senderName.startsWith('com.victronenergy.gps')
+  const gpsPath = (m: Message) =>
+    m.senderName.startsWith('com.victronenergy.gps') && options.usePosition !== false
 
   const mappings: VenusToSignalKMappings = {
     '/CustomName': [
@@ -1050,6 +1052,15 @@ export const getMappings = (
           return makePath(m, `${m.instanceName}.speed`)
         }
       },
+      requiresInstance: false
+    },
+    '/Fix': {
+      path: (m) => (gpsPath(m) ? 'navigation.gnss.methodQuality' : undefined),
+      requiresInstance: false,
+      conversion: (m) => (Number(m.value) === 1 ? 'GNSS Fix' : 'no GPS')
+    },
+    '/NrOfSatellites': {
+      path: (m) => (gpsPath(m) ? 'navigation.gnss.satellites' : undefined),
       requiresInstance: false
     },
     '/Position/Latitude': {

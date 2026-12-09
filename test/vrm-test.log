@@ -2561,7 +2561,7 @@
 {"message":{"path":"/ProductName","instanceName":"93","senderName":"com.victronenergy.gps.93","value":"NMEA 2000 GPS","topic":"N/c0619ab4e25c/gps/93/ProductName","venusName":"venus"},"deltas":[]}
 {"message":{"path":"/FirmwareVersion","instanceName":"93","senderName":"com.victronenergy.gps.93","value":"1.32","topic":"N/c0619ab4e25c/gps/93/FirmwareVersion","venusName":"venus"},"deltas":[]}
 {"message":{"path":"/Mgmt/Connection","instanceName":"93","senderName":"com.victronenergy.gps.93","value":"VE.Can","topic":"N/c0619ab4e25c/gps/93/Mgmt/Connection","venusName":"venus"},"deltas":[]}
-{"message":{"path":"/NrOfSatellites","instanceName":"93","senderName":"com.victronenergy.gps.93","value":31,"topic":"N/c0619ab4e25c/gps/93/NrOfSatellites","venusName":"venus"},"deltas":[]}
+{"message":{"path":"/NrOfSatellites","instanceName":"93","senderName":"com.victronenergy.gps.93","value":31,"topic":"N/c0619ab4e25c/gps/93/NrOfSatellites","venusName":"venus"},"deltas":[{"updates":[{"$source":"venus.com.victronenergy.gps.93","values":[{"path":"navigation.gnss.satellites","value":31}]}]}]}
 {"message":{"path":"/Course","instanceName":"93","senderName":"com.victronenergy.gps.93","value":270.0006408691406,"topic":"N/c0619ab4e25c/gps/93/Course","venusName":"venus"},"deltas":[{"updates":[{"$source":"venus.com.victronenergy.gps.93","values":[{"path":"navigation.courseOverGroundTrue","value":4.712400165661268}]}]}]}
 {"message":{"path":"/Position/Latitude","instanceName":"93","senderName":"com.victronenergy.gps.93","value":39.06312561035156,"topic":"N/c0619ab4e25c/gps/93/Position/Latitude","venusName":"venus"},"deltas":[]}
 {"message":{"path":"/Altitude","instanceName":"93","senderName":"com.victronenergy.gps.93","value":-31.00200080871582,"topic":"N/c0619ab4e25c/gps/93/Altitude","venusName":"venus"},"deltas":[]}
@@ -2571,7 +2571,7 @@
 {"message":{"path":"/N2kDeviceInstance","instanceName":"93","senderName":"com.victronenergy.gps.93","value":93,"topic":"N/c0619ab4e25c/gps/93/N2kDeviceInstance","venusName":"venus"},"deltas":[]}
 {"message":{"path":"/N2kUniqueNumber","instanceName":"93","senderName":"com.victronenergy.gps.93","value":390008,"topic":"N/c0619ab4e25c/gps/93/N2kUniqueNumber","venusName":"venus"},"deltas":[]}
 {"message":{"path":"/Serial","instanceName":"93","senderName":"com.victronenergy.gps.93","value":"0390008","topic":"N/c0619ab4e25c/gps/93/Serial","venusName":"venus"},"deltas":[]}
-{"message":{"path":"/Fix","instanceName":"93","senderName":"com.victronenergy.gps.93","value":1,"topic":"N/c0619ab4e25c/gps/93/Fix","venusName":"venus"},"deltas":[]}
+{"message":{"path":"/Fix","instanceName":"93","senderName":"com.victronenergy.gps.93","value":1,"topic":"N/c0619ab4e25c/gps/93/Fix","venusName":"venus"},"deltas":[{"updates":[{"$source":"venus.com.victronenergy.gps.93","values":[{"path":"navigation.gnss.methodQuality","value":"GNSS Fix"}]}]}]}
 {"message":{"path":"/Connected","instanceName":"93","senderName":"com.victronenergy.gps.93","value":1,"topic":"N/c0619ab4e25c/gps/93/Connected","venusName":"venus"},"deltas":[]}
 {"message":{"path":"/DeviceInstance","instanceName":"93","senderName":"com.victronenergy.gps.93","value":93,"topic":"N/c0619ab4e25c/gps/93/DeviceInstance","venusName":"venus"},"deltas":[]}
 {"message":{"path":"/Mgmt/ProcessName","instanceName":"93","senderName":"com.victronenergy.gps.93","value":"vecan-dbus","topic":"N/c0619ab4e25c/gps/93/Mgmt/ProcessName","venusName":"venus"},"deltas":[]}
