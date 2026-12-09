@@ -10,6 +10,7 @@ import type {
 } from '@signalk/server-api'
 import { configSchema, withDefaults, type Config } from './config.js'
 import { DbusListener } from './dbus-listener.js'
+import { HistoryThrottle } from './history-throttle.js'
 import type { PutConfirmChange, PutConversion } from './mappings.js'
 import { VenusMqtt } from './mqtt.js'
 import { VenusToSignalK, type Message } from './venusToDeltas.js'
@@ -38,8 +39,13 @@ export default function (app: ServerAPI): Plugin {
   let dbusListener: DbusListener | undefined
   let mqttClient: VenusMqtt | undefined
 
+  const historyThrottle = new HistoryThrottle()
+
   const publish = (delta: Delta) => {
-    app.handleMessage(PLUGIN_ID, delta)
+    const toSend = historyThrottle.filter(delta)
+    if (toSend) {
+      app.handleMessage(PLUGIN_ID, toSend)
+    }
   }
 
   function sendMeta(path: string, value: MetaValue) {
@@ -134,6 +140,7 @@ export default function (app: ServerAPI): Plugin {
     start: (partial: Partial<Config>) => {
       const config = withDefaults(partial)
       options = config
+      historyThrottle.clear()
 
       const toSignalK = new VenusToSignalK(app, config, (path, m, converter, confirm, putPath) => {
         app.registerActionHandler(
