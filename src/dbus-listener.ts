@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-require-imports */
 
 const dbus = require('dbus-native')
+// the listener reads variants and dicts in the shapes dbus-native 0.2 gave
+const { withClassicTypes } = require('dbus-native/compat')
 const _ = require('lodash')
 const camelcase = require('camelcase')
 import { Message } from './venusToDeltas'
@@ -41,14 +43,18 @@ export class DbusListener {
     this.app.debug(msg)
 
     if (this.address) {
-      this.bus = dbus.createClient({
-        busAddress: this.address,
-        authMethods: ['ANONYMOUS']
-      })
+      this.bus = withClassicTypes(
+        dbus.createClient({
+          busAddress: this.address,
+          authMethods: ['ANONYMOUS']
+        })
+      )
     } else {
-      this.bus = process.env.DBUS_SESSION_BUS_ADDRESS
-        ? dbus.sessionBus()
-        : dbus.systemBus()
+      this.bus = withClassicTypes(
+        process.env.DBUS_SESSION_BUS_ADDRESS
+          ? dbus.sessionBus()
+          : dbus.systemBus()
+      )
     }
 
     if (!this.bus) {
