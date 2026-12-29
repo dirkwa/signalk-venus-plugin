@@ -292,6 +292,8 @@ export class VenusMqtt {
       const held: [string, Buffer][] = []
       waiting = held
       this.n2kWaiting.set(service, held)
+      // the custom name wait counts from the first message, not from its replay
+      this.customNameTimeouts[`com.victronenergy.${service.replace('/', '.')}`] ??= Date.now()
       // Venus OS before 3.x does not publish full_publish_completed
       const timer = setTimeout(() => {
         this.n2kTimers.delete(timer)

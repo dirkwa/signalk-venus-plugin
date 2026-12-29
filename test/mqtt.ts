@@ -55,11 +55,11 @@ function values(published: Delta[]) {
   )
 }
 
-function startMqtt(options: Config, published: Delta[]) {
+function startMqtt(options: Config, published: Delta[], hasCustomName = false) {
   const venus = new VenusMqtt(app, options, {
     toDelta,
     publish: (delta) => published.push(delta),
-    hasCustomName: () => false
+    hasCustomName: () => hasCustomName
   })
   venus.start()
   receive('N/abc/system/0/Serial', 'abc')
@@ -188,5 +188,26 @@ describe('VenusMqtt with non-Victron NMEA 2000 devices ignored', () => {
     expect(values(published)).toEqual([
       { path: 'x.com.victronenergy.battery.512/Dc/0/Voltage', value: 12.6 }
     ])
+  })
+})
+
+describe('VenusMqtt holding devices while their names are asked for', () => {
+  it('counts the custom name wait from the first held message', () => {
+    vi.useFakeTimers()
+    const published: Delta[] = []
+    const venus = startMqtt(
+      { ...config, ignoreNonVictronN2k: true, useDeviceNames: true },
+      published,
+      true
+    )
+    receive('N/abc/battery/512/Dc/0/Voltage', 12.6)
+    vi.advanceTimersByTime(10_100)
+    receive('N/abc/battery/512/Dc/0/Voltage', 12.7)
+
+    expect(values(published)).toEqual([
+      { path: 'x.com.victronenergy.battery.512/Dc/0/Voltage', value: 12.7 }
+    ])
+    venus.stop()
+    vi.useRealTimers()
   })
 })
