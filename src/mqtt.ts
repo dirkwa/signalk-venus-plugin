@@ -320,7 +320,10 @@ export class VenusMqtt {
     const waiting = this.n2kWaiting.get(service) ?? []
     this.n2kWaiting.delete(service)
     if (!ignored) {
-      for (const [topic, payload] of waiting) {
+      // a held name must be known before the device's other values are named
+      const names = waiting.filter(([topic]) => topic.endsWith('/CustomName'))
+      const rest = waiting.filter(([topic]) => !topic.endsWith('/CustomName'))
+      for (const [topic, payload] of [...names, ...rest]) {
         this.onMessage(client, topic, payload)
       }
     }

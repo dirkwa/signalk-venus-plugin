@@ -210,4 +210,24 @@ describe('VenusMqtt holding devices while their names are asked for', () => {
     venus.stop()
     vi.useRealTimers()
   })
+
+  it('names a held device by the name that was held with it', () => {
+    vi.useFakeTimers()
+    const published: Delta[] = []
+    const venus = startMqtt(
+      { ...config, ignoreNonVictronN2k: true, useDeviceNames: true },
+      published,
+      true
+    )
+    receive('N/abc/battery/512/Dc/0/Voltage', 12.6)
+    vi.advanceTimersByTime(1_000)
+    receive('N/abc/battery/512/CustomName', 'House')
+    // the full publish ends after the name wait, but before the hold timer
+    vi.setSystemTime(Date.now() + 9_500)
+    receive('N/abc/full_publish_completed', 'x')
+
+    expect(venus['instanceName']('com.victronenergy.battery.512', '512')).toBe('house')
+    venus.stop()
+    vi.useRealTimers()
+  })
 })
