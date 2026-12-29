@@ -258,6 +258,9 @@ export class VenusMqtt {
    * manufacturer code arrives, or until a full publish ends without it.
    */
   private routeN2k(client: MqttClient, topic: string, payload: Buffer) {
+    if (payload.length === 0) {
+      this.dropHeld(topic)
+    }
     if (!this.options.ignoreNonVictronN2k || this.needsID || payload.length === 0) {
       this.onMessage(client, topic, payload)
       return
@@ -304,6 +307,12 @@ export class VenusMqtt {
   private decideN2k(client: MqttClient, service: string, ignored: boolean) {
     if (ignored) {
       this.app.debug(`Ignoring non-Victron NMEA 2000 device ${service}`)
+      // released before its code arrived: take back what it published
+      for (const topic of Object.keys(this.sentDeltas)) {
+        if (topic.split('/').slice(2, 4).join('/') === service) {
+          this.withdraw(topic)
+        }
+      }
     }
     this.n2kIgnored.set(service, ignored)
     const waiting = this.n2kWaiting.get(service) ?? []
@@ -311,6 +320,20 @@ export class VenusMqtt {
     if (!ignored) {
       for (const [topic, payload] of waiting) {
         this.onMessage(client, topic, payload)
+      }
+    }
+  }
+
+  private dropHeld(topic: string) {
+    const [, , type, instance] = topic.split('/')
+    const waiting = this.n2kWaiting.get(`${type ?? ''}/${instance ?? ''}`)
+    if (!waiting) {
+      return
+    }
+    // in place: the hold timer recognises its buffer by identity
+    for (let i = waiting.length - 1; i >= 0; i--) {
+      if (waiting[i]?.[0] === topic) {
+        waiting.splice(i, 1)
       }
     }
   }

@@ -127,9 +127,9 @@ describe('VenusMqtt with non-Victron NMEA 2000 devices ignored', () => {
   })
 
   it('drops a device with another manufacturer code, also what came before it', () => {
-    receive('N/abc/tank/20/Level', 50)
-    receive('N/abc/tank/20/Mgmt/N2kManufacturerCode', 135)
-    receive('N/abc/tank/20/Remaining', 0.1)
+    receive('N/abc/solarcharger/20/Yield/Power', 50)
+    receive('N/abc/solarcharger/20/Mgmt/N2kManufacturerCode', 135)
+    receive('N/abc/solarcharger/20/Pv/V', 30)
     vi.advanceTimersByTime(20_000)
 
     expect(values(published)).toEqual([])
@@ -154,6 +154,28 @@ describe('VenusMqtt with non-Victron NMEA 2000 devices ignored', () => {
 
     expect(values(published).filter((v) => v.path.includes('battery'))).toEqual([
       { path: 'x.com.victronenergy.battery.512/Dc/0/Voltage', value: 12.6 }
+    ])
+  })
+
+  it('withdraws a released device that turns out to be from another maker', () => {
+    receive('N/abc/battery/512/Dc/0/Voltage', 12.6)
+    receive('N/abc/full_publish_completed', 'x')
+    receive('N/abc/battery/512/Mgmt/N2kManufacturerCode', 135)
+    receive('N/abc/battery/512/Dc/0/Current', 3)
+
+    expect(values(published).filter((v) => v.path.includes('battery'))).toEqual([
+      { path: 'x.com.victronenergy.battery.512/Dc/0/Voltage', value: 12.6 },
+      { path: 'x.com.victronenergy.battery.512/Dc/0/Voltage', value: null }
+    ])
+  })
+
+  it('does not replay a held value whose topic went offline', () => {
+    receive('N/abc/battery/512/Dc/0/Voltage', 12.6)
+    client.emit('message', 'N/abc/battery/512/Dc/0/Voltage', Buffer.alloc(0))
+    receive('N/abc/battery/512/Mgmt/N2kManufacturerCode', 358)
+
+    expect(values(published).map((v) => v.path)).toEqual([
+      'x.com.victronenergy.battery.512/Mgmt/N2kManufacturerCode'
     ])
   })
 
