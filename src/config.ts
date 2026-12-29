@@ -59,8 +59,7 @@ export function configSchema(knownPaths: string[] = [], knownSenders: string[] =
     }),
     ignoreNonVictronN2k: Type.Boolean({
       title: 'Ignore non-Victron NMEA 2000 devices',
-      description:
-        "Only when running on the GX device. Disable if Signal K doesn't read the CAN port these devices are on",
+      description: "Disable if Signal K doesn't read the CAN port these devices are on",
       default: true
     }),
     linkLossTimeout: Type.Number({
@@ -205,6 +204,9 @@ export type CustomConversion = (typeof CUSTOM_CONVERSIONS)[number]
 
 // The server only uses schema defaults to seed the admin form; start()
 // receives `{}` for a plugin that has never been configured.
+/** NMEA 2000 manufacturer code of Victron Energy. */
+export const VICTRON_N2K_MANUFACTURER = 358
+
 export const DEFAULTS: Config = {
   installType: 'mqtt',
   dbusAddress: 'tcp:host=192.168.1.57,port=78',

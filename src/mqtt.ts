@@ -1,7 +1,7 @@
 import camelcase from 'camelcase'
 import mqtt, { type IClientOptions, type MqttClient } from 'mqtt'
 import type { Delta, ServerAPI, Value } from '@signalk/server-api'
-import type { Config } from './config.js'
+import { VICTRON_N2K_MANUFACTURER, type Config } from './config.js'
 import { valueText, type Message } from './venusToDeltas.js'
 
 const INITIAL_RECONNECT_MS = 1000
@@ -46,6 +46,17 @@ function marksVirtualDevice(last: string | undefined, value: Value) {
   )
 }
 
+const N2K_HOLD_MS = 10 * 1000
+
+function manufacturerCode(payload: Buffer): unknown {
+  try {
+    return (JSON.parse(payload.toString()) as { value?: unknown }).value
+  } catch {
+    // an unparsable message is reported where it is handled
+    return undefined
+  }
+}
+
 function hasValues(delta: Delta) {
   return delta.updates.some((update) => 'values' in update && update.values.length > 0)
 }
@@ -66,6 +77,11 @@ export class VenusMqtt {
   private switchTypes: Record<string, number | null> = {}
   /** `<type>/<instance>` of the virtual devices Signal K created. */
   private virtualDevices = new Set<string>()
+  /** Per service (`tank/20`): whether it is a non-Victron NMEA 2000 device Signal K reads itself. */
+  private n2kIgnored = new Map<string, boolean>()
+  /** Messages of a service held until its manufacturer code is known. */
+  private n2kWaiting = new Map<string, [string, Buffer][]>()
+  private n2kTimers = new Set<NodeJS.Timeout>()
   private pollTimer: NodeJS.Timeout | undefined
   private keepAliveTimer: NodeJS.Timeout | undefined
 
@@ -121,6 +137,7 @@ export class VenusMqtt {
       this.customNames = {}
       this.customNameTimeouts = {}
       this.virtualDevices.clear()
+      this.clearN2k()
       if (!this.isVRM) {
         this.needsID = true
         this.portalID = undefined
@@ -138,11 +155,12 @@ export class VenusMqtt {
     })
 
     client.on('message', (topic, payload) => {
-      this.onMessage(client, topic, payload)
+      this.routeN2k(client, topic, payload)
     })
   }
 
   stop() {
+    this.clearN2k()
     clearInterval(this.pollTimer)
     clearInterval(this.keepAliveTimer)
     this.client?.end()
@@ -232,6 +250,78 @@ export class VenusMqtt {
     }
     // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
     delete this.sentDeltas[topic]
+  }
+
+  /**
+   * Signal K normally reads the CAN bus itself, so a non-Victron NMEA 2000
+   * device would arrive twice. A service's messages wait until its
+   * manufacturer code arrives, or until a full publish ends without it.
+   */
+  private routeN2k(client: MqttClient, topic: string, payload: Buffer) {
+    if (!this.options.ignoreNonVictronN2k || this.needsID || payload.length === 0) {
+      this.onMessage(client, topic, payload)
+      return
+    }
+    const [, , type, instance, ...path] = topic.split('/')
+    if (type === 'full_publish_completed') {
+      for (const service of [...this.n2kWaiting.keys()]) {
+        this.decideN2k(client, service, false)
+      }
+      this.onMessage(client, topic, payload)
+      return
+    }
+    const service = `${type ?? ''}/${instance ?? ''}`
+    if (path.join('/') === 'Mgmt/N2kManufacturerCode') {
+      const code = manufacturerCode(payload)
+      this.decideN2k(client, service, typeof code === 'number' && code !== VICTRON_N2K_MANUFACTURER)
+    }
+    const ignored = this.n2kIgnored.get(service)
+    if (ignored === false) {
+      this.onMessage(client, topic, payload)
+    } else if (ignored === undefined) {
+      this.holdN2k(client, service, topic, payload)
+    }
+  }
+
+  private holdN2k(client: MqttClient, service: string, topic: string, payload: Buffer) {
+    let waiting = this.n2kWaiting.get(service)
+    if (!waiting) {
+      const held: [string, Buffer][] = []
+      waiting = held
+      this.n2kWaiting.set(service, held)
+      // Venus OS before 3.x does not publish full_publish_completed
+      const timer = setTimeout(() => {
+        this.n2kTimers.delete(timer)
+        if (this.n2kWaiting.get(service) === held) {
+          this.decideN2k(client, service, false)
+        }
+      }, N2K_HOLD_MS)
+      this.n2kTimers.add(timer)
+    }
+    waiting.push([topic, payload])
+  }
+
+  private decideN2k(client: MqttClient, service: string, ignored: boolean) {
+    if (ignored) {
+      this.app.debug(`Ignoring non-Victron NMEA 2000 device ${service}`)
+    }
+    this.n2kIgnored.set(service, ignored)
+    const waiting = this.n2kWaiting.get(service) ?? []
+    this.n2kWaiting.delete(service)
+    if (!ignored) {
+      for (const [topic, payload] of waiting) {
+        this.onMessage(client, topic, payload)
+      }
+    }
+  }
+
+  private clearN2k() {
+    for (const timer of this.n2kTimers) {
+      clearTimeout(timer)
+    }
+    this.n2kTimers.clear()
+    this.n2kIgnored.clear()
+    this.n2kWaiting.clear()
   }
 
   private onMessage(client: MqttClient, topic: string, payload: Buffer) {

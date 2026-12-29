@@ -2,10 +2,9 @@ import dbus, { type Bus, type DbusMessage, type Variant } from 'dbus-native'
 import camelcase from 'camelcase'
 import type { ServerAPI, Value } from '@signalk/server-api'
 import type { Message } from './venusToDeltas.js'
-import type { Config } from './config.js'
+import { VICTRON_N2K_MANUFACTURER, type Config } from './config.js'
 
 const BUS_ITEM = 'com.victronenergy.BusItem'
-const VICTRON_N2K_MANUFACTURER = 358
 /** Services without /DeviceInstance (settings, the VRM logger, ...) still need one. */
 const FALLBACK_DEVICE_INSTANCE = 99
 const RECONNECT_DELAY_MS = 5000
@@ -344,9 +343,9 @@ export class DbusListener {
     return service.deviceInstance === undefined ? undefined : String(service.deviceInstance)
   }
 
-  // On a GX, Signal K reads the CAN bus itself: leave non-Victron devices to it
+  // Signal K normally reads the CAN bus itself: leave non-Victron devices to it
   private ignoringN2k() {
-    return this.options.installType === 'local' && this.options.ignoreNonVictronN2k
+    return this.options.ignoreNonVictronN2k
   }
 
   private signalReceive(m: DbusMessage) {

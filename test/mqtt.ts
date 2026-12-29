@@ -35,7 +35,8 @@ const config: Config = {
   installType: 'mqtt',
   MQTT: { host: 'venus.local' },
   pollInterval: -1,
-  useDeviceNames: false
+  useDeviceNames: false,
+  ignoreNonVictronN2k: false
 }
 
 function toDelta(m: Message): Delta[] {
@@ -46,6 +47,23 @@ function toDelta(m: Message): Delta[] {
 
 function receive(topic: string, value: unknown) {
   client.emit('message', topic, Buffer.from(JSON.stringify({ value })))
+}
+
+function values(published: Delta[]) {
+  return published.flatMap((delta) =>
+    delta.updates.flatMap((update) => ('values' in update ? update.values : []))
+  )
+}
+
+function startMqtt(options: Config, published: Delta[]) {
+  const venus = new VenusMqtt(app, options, {
+    toDelta,
+    publish: (delta) => published.push(delta),
+    hasCustomName: () => false
+  })
+  venus.start()
+  receive('N/abc/system/0/Serial', 'abc')
+  return venus
 }
 
 describe('VenusMqtt', () => {
@@ -89,6 +107,63 @@ describe('VenusMqtt', () => {
 
     expect(values()).toEqual([
       { path: 'x.com.victronenergy.battery.512/ProductName', value: 'SmartShunt 500A/50mV' },
+      { path: 'x.com.victronenergy.battery.512/Dc/0/Voltage', value: 12.6 }
+    ])
+  })
+})
+
+describe('VenusMqtt with non-Victron NMEA 2000 devices ignored', () => {
+  let published: Delta[]
+  let venus: VenusMqtt
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    published = []
+    venus = startMqtt({ ...config, ignoreNonVictronN2k: true }, published)
+    return () => {
+      venus.stop()
+      vi.useRealTimers()
+    }
+  })
+
+  it('drops a device with another manufacturer code, also what came before it', () => {
+    receive('N/abc/tank/20/Level', 50)
+    receive('N/abc/tank/20/Mgmt/N2kManufacturerCode', 135)
+    receive('N/abc/tank/20/Remaining', 0.1)
+    vi.advanceTimersByTime(20_000)
+
+    expect(values(published)).toEqual([])
+  })
+
+  it('replays a Victron device once its code arrives', () => {
+    receive('N/abc/solarcharger/21/Yield/Power', 50)
+    expect(values(published)).toEqual([])
+    receive('N/abc/solarcharger/21/Mgmt/N2kManufacturerCode', 358)
+    receive('N/abc/solarcharger/21/Pv/V', 0.1)
+
+    expect(values(published).map((v) => v.path)).toEqual([
+      'x.com.victronenergy.solarcharger.21/Yield/Power',
+      'x.com.victronenergy.solarcharger.21/Mgmt/N2kManufacturerCode',
+      'x.com.victronenergy.solarcharger.21/Pv/V'
+    ])
+  })
+
+  it('releases devices without a code when the full publish completes', () => {
+    receive('N/abc/battery/512/Dc/0/Voltage', 12.6)
+    receive('N/abc/full_publish_completed', 'x')
+
+    expect(values(published).filter((v) => v.path.includes('battery'))).toEqual([
+      { path: 'x.com.victronenergy.battery.512/Dc/0/Voltage', value: 12.6 }
+    ])
+  })
+
+  it('releases devices without a code after a while on older Venus OS', () => {
+    receive('N/abc/battery/512/Dc/0/Voltage', 12.6)
+    vi.advanceTimersByTime(9_000)
+    expect(values(published)).toEqual([])
+    vi.advanceTimersByTime(1_000)
+
+    expect(values(published)).toEqual([
       { path: 'x.com.victronenergy.battery.512/Dc/0/Voltage', value: 12.6 }
     ])
   })
